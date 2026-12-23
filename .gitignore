@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+
+# OS
+.DS_Store
+
+# dbt
+*/target/
+*/dbt_packages/
+*/logs/
+*.duckdb
+*.duckdb.wal
+*.user.yml
+
+# data
+data/raw/*
+!data/raw/.gitkeep

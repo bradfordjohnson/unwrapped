@@ -1,0 +1,7 @@
+unwrapped:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/unwrapped.duckdb
+      threads: 4
