@@ -12,7 +12,12 @@ __pycache__/
 *.duckdb
 *.duckdb.wal
 *.user.yml
-
+salt.csv
+dbt/models/analysis/*
+!dbt/models/analysis/.gitkeep
 # data
 data/raw/*
 !data/raw/.gitkeep
+
+# other
+spotify-metrics.md

@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: streams
+    description: Final anonymized streams mart table with raw IP and media fields replaced by salted UUID fingerprints.
+    columns:
+      - name: ts
+        data_tests:
+          - not_null
+      - name: ms_played
+        data_tests:
+          - not_null
+      - name: stream_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['audio', 'video']
+      - name: obscured_ip_address
+        description: Salted UUID fingerprint replacing raw ip_addr.
+      - name: is_ipv4
+      - name: is_ipv6
+      - name: content_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['track', 'episode', 'audiobook', 'unknown']
+      - name: obscured_content_id
+        description: Unified salted UUID across tracks, episodes, and audiobooks.
+      - name: obscured_track_id
+      - name: obscured_album_id
+      - name: obscured_artist_id
+      - name: obscured_episode_id
+      - name: obscured_show_id
+      - name: obscured_audiobook_id
+      - name: obscured_audiobook_chapter_id

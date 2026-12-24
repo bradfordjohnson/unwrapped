@@ -1,4 +1,3 @@
-
 WITH AudioStreams AS (
     SELECT
         *,
@@ -19,4 +18,9 @@ CombinedStreams AS (
     SELECT * FROM VideoStreams
 )
 
-SELECT * FROM CombinedStreams
+SELECT
+    * REPLACE (
+        {{ map_stream_reason('reason_start') }} AS reason_start,
+        {{ map_stream_reason('reason_end') }} AS reason_end
+    )
+FROM CombinedStreams

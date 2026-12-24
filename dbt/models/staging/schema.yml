@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_audio_streams
+    description: Raw Spotify audio streaming history loaded from JSON files with explicit VARCHAR casts on media/URI fields.
+    columns:
+      - name: ts
+        data_tests:
+          - not_null
+      - name: ms_played
+        data_tests:
+          - not_null
+
+  - name: stg_video_streams
+    description: Raw Spotify video streaming history loaded from JSON files with explicit VARCHAR casts on media/URI fields.
+    columns:
+      - name: ts
+        data_tests:
+          - not_null
+      - name: ms_played
+        data_tests:
+          - not_null

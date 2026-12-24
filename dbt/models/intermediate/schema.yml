@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: int_streams
+    description: Union of audio and video streaming history with a stream_type indicator.
+    columns:
+      - name: ts
+        data_tests:
+          - not_null
+      - name: ms_played
+        data_tests:
+          - not_null
+      - name: stream_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['audio', 'video']
+
+  - name: int_ip_address_mappings
+    description: Mapping of distinct IP addresses to salted deterministic UUIDs and IP version flags.
+    columns:
+      - name: ip_addr
+        data_tests:
+          - unique
+          - not_null
+      - name: obscured_ip_address
+        data_tests:
+          - unique
+          - not_null
+      - name: is_ipv4
+        data_tests:
+          - not_null
+      - name: is_ipv6
+        data_tests:
+          - not_null
+
+  - name: int_media_mappings
+    description: Mapping of distinct track, episode, and audiobook metadata to salted deterministic UUID fingerprints.
+    columns:
+      - name: content_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['track', 'episode', 'audiobook', 'unknown']
+      - name: obscured_content_id
+        description: Unified salted UUID across tracks, episodes, and audiobooks.
+      - name: obscured_track_id
+        description: Salted UUID derived from spotify_track_uri.
+      - name: obscured_album_id
+        description: Salted UUID derived from album artist and album name.
+      - name: obscured_artist_id
+        description: Salted UUID derived from master_metadata_album_artist_name.
+      - name: obscured_episode_id
+        description: Salted UUID derived from spotify_episode_uri.
+      - name: obscured_show_id
+        description: Salted UUID derived from episode_show_name.
+      - name: obscured_audiobook_id
+        description: Salted UUID derived from audiobook_uri.
+      - name: obscured_audiobook_chapter_id
+        description: Salted UUID derived from audiobook_chapter_uri.
