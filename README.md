@@ -1,4 +1,62 @@
-Create `dbt/seeds/salt.csv` once (pulling from macOS Keychain or generating a random hex string):
+# Unwrapped
+
+## Purpose
+
+This repository analyzes personal Spotify Extended Streaming History data. Use this project to:
+
+- Analyze raw Spotify streaming records in DuckDB with dbt.
+- Compare raw streaming data against yearly Spotify Wrapped results.
+- Replicate Spotify Wrapped logic and test metric rules.
+- Find new listening insights beyond Spotify Wrapped.
+- Prepare a clean data model for future Spotify API data.
+
+## Data Flow
+
+The dbt pipeline transforms raw JSON files into an anonymized DuckDB table.
+
+1. **Raw Files (`data/raw/`)**
+   - Put `Streaming_History_Audio_*.json` and `Streaming_History_Video_*.json` in `data/raw/`.
+
+2. **Staging Views (`dbt/models/staging/`)**
+   - `stg_audio_streams` reads all audio JSON files with `READ_JSON_AUTO`.
+   - `stg_video_streams` reads all video JSON files with `READ_JSON_AUTO`.
+   - Both views cast all 11 media and URI columns to `VARCHAR`. This prevents type errors when a column is all `NULL` in one file set.
+
+3. **Intermediate Views (`dbt/models/intermediate/`)**
+   - `int_streams` combines audio and video streams with `UNION ALL` and adds `stream_type` (`audio` or `video`). It also converts `reason_start` and `reason_end` to clear `UPPER_CASE_WITH_UNDERSCORE` values with the `map_stream_reason` macro.
+   - `int_ip_address_mappings` maps each distinct `ip_addr` to a salted `UUID` (`obscured_ip_address`) with the `obscure_uuid` macro. It also adds `is_ipv4` and `is_ipv6` flags.
+   - `int_media_mappings` maps distinct track, episode, and audiobook metadata to `content_type` (`track`, `episode`, `audiobook`, or `unknown`) and salted `UUID` values (`obscured_content_id`, track/album/artist IDs, episode/show IDs, and audiobook IDs).
+
+4. **Mart Table (`dbt/models/marts/`)**
+   - `streams` materializes as a DuckDB table.
+   - It joins `int_streams` with `int_ip_address_mappings` and `int_media_mappings`.
+   - It removes raw `ip_addr` and raw media columns and keeps the obscured `UUID` columns.
+
+## Repository Structure
+
+- `data/raw/` — Raw Spotify JSON files (local only; ignored by Git).
+- `data/unwrapped.duckdb` — Local DuckDB database file (ignored by Git).
+- `dbt/models/staging/` — Staging views that read raw JSON files.
+- `dbt/models/intermediate/` — Combined streams and anonymization mapping views.
+- `dbt/models/marts/` — Final anonymized `streams` table.
+- `dbt/models/analysis/` — Local ad-hoc SQL queries (ignored by Git).
+- `dbt/macros/` — Reusable dbt macros (`obscure_uuid`, `map_stream_reason`).
+- `dbt/seeds/salt.csv` — Local salt value for `SHA256` hashing (ignored by Git).
+
+## Assumptions
+
+- **Spotify Export Format**: Raw files match the Spotify Extended Streaming History JSON schema.
+- **Mutually Exclusive Media Fields**: Track fields (`master_metadata_*`, `spotify_track_uri`) and episode fields (`episode_*`, `spotify_episode_uri`) do not appear in the same row.
+- **Future Audiobook Support**: Current exports can contain no audiobook rows. The pipeline keeps audiobook columns and mappings for future data.
+- **Single Salt Value**: `dbt/seeds/salt.csv` contains one `salt_value` row. If you change the salt, all obscured `UUID` values change.
+- **Local Privacy**: Raw data, DuckDB files, `salt.csv`, and analysis queries stay local. `.gitignore` excludes these files from version control.
+- **Wrapped Logic Differences**: Yearly Spotify Wrapped numbers depend on date windows, time zones, and play duration rules (for example, `ms_played > 30000`). Analysis queries test these assumptions against raw data.
+
+## Setup and Usage
+
+1. Put your downloaded Spotify JSON files in `data/raw/`.
+
+2. Make `dbt/seeds/salt.csv` once with one random hex salt value:
 
 ```bash
 {
@@ -7,9 +65,20 @@ Create `dbt/seeds/salt.csv` once (pulling from macOS Keychain or generating a ra
 } > dbt/seeds/salt.csv
 ```
 
-Then seed and build from `dbt/`:
+3. Go to the `dbt/` directory:
 
 ```bash
 cd dbt
-dbt seed -s salt
 ```
+
+4. Seed `salt.csv`, build all models, and run all data tests:
+
+```bash
+dbt build --select +streams
+```
+
+## Future Work
+
+- Replicate yearly Spotify Wrapped metrics and compare them with official results.
+- Add more analysis models for listening habits, skips, and session patterns.
+- Connect Spotify Web API data (for example, artist genres, track lengths, or audio features) to enrich `streams`.
