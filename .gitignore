@@ -13,10 +13,8 @@ __pycache__/
 *.duckdb.wal
 *.user.yml
 salt.csv
-dbt/models/analysis/*
-!dbt/models/analysis/.gitkeep
-!dbt/models/analysis/cumulative_yearly_listening.sql
-!dbt/models/analysis/cumulative_yearly_distinct_tracks.sql
+dbt/models/analysis/songs.sql
+dbt/models/analysis/songs_check.sql
 
 # data
 data/raw/*
