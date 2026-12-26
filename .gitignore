@@ -13,8 +13,9 @@ __pycache__/
 *.duckdb.wal
 *.user.yml
 salt.csv
-dbt/models/analysis/*
-!dbt/models/analysis/.gitkeep
+dbt/models/analysis/songs.sql
+dbt/models/analysis/songs_check.sql
+
 # data
 data/raw/*
 !data/raw/.gitkeep
