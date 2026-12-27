@@ -38,22 +38,26 @@ DailyNewTracks AS (
 DailyCumulative AS (
     SELECT
         d.date_day,
+        d.date_week,
+        d.date_month,
+        d.date_quarter,
+        d.date_year,
         COALESCE(dt.daily_streams, 0) AS daily_streams,
         SUM(COALESCE(dt.daily_streams, 0)) OVER (
-            PARTITION BY EXTRACT(YEAR FROM d.date_day)
+            PARTITION BY d.date_year
             ORDER BY d.date_day
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS ytd_streams,
         COALESCE(dt.daily_minutes, 0.0) AS daily_minutes,
         SUM(COALESCE(dt.daily_minutes, 0.0)) OVER (
-            PARTITION BY EXTRACT(YEAR FROM d.date_day)
+            PARTITION BY d.date_year
             ORDER BY d.date_day
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS ytd_minutes,
         COALESCE(dt.daily_distinct_tracks, 0) AS daily_distinct_tracks,
         COALESCE(dnt.daily_new_ytd_tracks, 0) AS daily_new_ytd_tracks,
         SUM(COALESCE(dnt.daily_new_ytd_tracks, 0)) OVER (
-            PARTITION BY EXTRACT(YEAR FROM d.date_day)
+            PARTITION BY d.date_year
             ORDER BY d.date_day
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS ytd_distinct_tracks
@@ -66,6 +70,10 @@ DailyCumulative AS (
 
 SELECT
     curr.date_day,
+    curr.date_week,
+    curr.date_month,
+    curr.date_quarter,
+    curr.date_year,
 
     -- Current day & YTD metrics
     curr.daily_streams,
