@@ -60,3 +60,28 @@ models:
         description: Salted UUID derived from audiobook_uri.
       - name: obscured_audiobook_chapter_id
         description: Salted UUID derived from audiobook_chapter_uri.
+
+  - name: int_dates
+    description: Daily date spine scaffolded from the minimum to maximum local stream dates with truncated period start dates.
+    columns:
+      - name: date_day
+        description: Calendar date (YYYY-MM-DD) in America/New_York timezone.
+        data_tests:
+          - unique
+          - not_null
+      - name: date_week
+        description: Start date of the week (Monday, YYYY-MM-DD).
+        data_tests:
+          - not_null
+      - name: date_month
+        description: Start date of the month (YYYY-MM-01).
+        data_tests:
+          - not_null
+      - name: date_quarter
+        description: Start date of the quarter (YYYY-MM-01).
+        data_tests:
+          - not_null
+      - name: date_year
+        description: Start date of the year (YYYY-01-01).
+        data_tests:
+          - not_null
