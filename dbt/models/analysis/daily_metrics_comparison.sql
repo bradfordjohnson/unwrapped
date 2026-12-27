@@ -10,6 +10,7 @@ WITH StreamsLocal AS (
 DailyTotals AS (
     SELECT
         stream_date,
+        COUNT(*) AS daily_streams,
         SUM(ms_played) / 1000.0 / 60.0 AS daily_minutes,
         COUNT(DISTINCT spotify_track_uri) AS daily_distinct_tracks
     FROM StreamsLocal
@@ -37,6 +38,12 @@ DailyNewTracks AS (
 DailyCumulative AS (
     SELECT
         d.date_day,
+        COALESCE(dt.daily_streams, 0) AS daily_streams,
+        SUM(COALESCE(dt.daily_streams, 0)) OVER (
+            PARTITION BY EXTRACT(YEAR FROM d.date_day)
+            ORDER BY d.date_day
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS ytd_streams,
         COALESCE(dt.daily_minutes, 0.0) AS daily_minutes,
         SUM(COALESCE(dt.daily_minutes, 0.0)) OVER (
             PARTITION BY EXTRACT(YEAR FROM d.date_day)
@@ -61,6 +68,8 @@ SELECT
     curr.date_day,
 
     -- Current day & YTD metrics
+    curr.daily_streams,
+    curr.ytd_streams,
     curr.daily_minutes,
     curr.ytd_minutes,
     curr.daily_distinct_tracks,
@@ -68,14 +77,18 @@ SELECT
     curr.ytd_distinct_tracks,
 
     -- Previous day comparisons
+    prev_day.daily_streams AS prev_day_streams,
     prev_day.daily_minutes AS prev_day_minutes,
     prev_day.daily_distinct_tracks AS prev_day_distinct_tracks,
 
     -- Previous week comparisons (same day of week, 7 days prior)
+    prev_week.daily_streams AS prev_week_streams,
     prev_week.daily_minutes AS prev_week_minutes,
     prev_week.daily_distinct_tracks AS prev_week_distinct_tracks,
 
     -- Previous month comparisons
+    prev_month.daily_streams AS prev_month_streams,
+    prev_month.ytd_streams AS prev_month_ytd_streams,
     prev_month.daily_minutes AS prev_month_minutes,
     prev_month.ytd_minutes AS prev_month_ytd_minutes,
     prev_month.daily_distinct_tracks AS prev_month_distinct_tracks,
@@ -84,6 +97,11 @@ SELECT
     -- Previous year comparisons
     -- On Feb 29, prior-year daily metrics are NULL (no Feb 29 in prior year, avoiding double-counting Feb 28),
     -- while prior-year YTD carries forward from Feb 28 so cumulative curves remain continuous.
+    CASE
+        WHEN STRFTIME(curr.date_day, '%m-%d') = '02-29' THEN NULL
+        ELSE prev_year.daily_streams
+    END AS prev_year_streams,
+    prev_year.ytd_streams AS prev_year_ytd_streams,
     CASE
         WHEN STRFTIME(curr.date_day, '%m-%d') = '02-29' THEN NULL
         ELSE prev_year.daily_minutes
