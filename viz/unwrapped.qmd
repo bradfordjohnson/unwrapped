@@ -296,6 +296,8 @@ focusYear = activeYear
 calYear = activeCalYear
 ```
 
+Spotify Wrapped cuts off in mid-November and skips the rest of the year. I modeled 10+ years of my raw streaming history in DuckDB and dbt to recreate Wrapped and see what it leaves out. View the pipeline and SQL models on <a href="https://github.com/bradfordjohnson/unwrapped" target="_blank" rel="noopener" data-ui-section="unwrapped_intro" data-element-type="external_link" data-element-text="GitHub Repository">GitHub</a>.
+
 ## Cumulative Listening
 
 Cumulative minutes listened across the Spotify Wrapped window (Jan 1 – Nov 15) and through the end of the year.
