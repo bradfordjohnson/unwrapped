@@ -1,6 +1,6 @@
 ---
 title: Unwrapped
-description: Rebuilding and extending Spotify Wrapped from raw listening history.
+description: Rebuilding and extending Spotify Wrapped from 10+ years of raw streaming history.
 execute:
   echo: false
 ---
@@ -313,11 +313,11 @@ focusYear = activeYear
 calYear = activeCalYear
 ```
 
-Spotify Wrapped cuts off in mid-November and skips the rest of the year. I modeled 10+ years of my raw streaming history in DuckDB and dbt to recreate Wrapped and see what it leaves out. View the pipeline and SQL models on <a href="https://github.com/bradfordjohnson/unwrapped" target="_blank" rel="noopener" data-ui-section="unwrapped_intro" data-element-type="external_link" data-element-text="GitHub Repository">GitHub</a>.
+Spotify Wrapped stops in mid-November. I modeled 10+ years of my raw listening history in DuckDB and dbt to recreate Wrapped and see the rest of the year. Source code on <a href="https://github.com/bradfordjohnson/unwrapped" target="_blank" rel="noopener" data-ui-section="unwrapped_intro" data-element-type="external_link" data-element-text="GitHub Repository">GitHub</a>.
 
 ## Cumulative Listening
 
-Cumulative minutes listened across the Spotify Wrapped window (Jan 1 – Nov 15) and through the end of the year.
+Year-to-date listening through the Nov 15 Wrapped cutoff and beyond.
 
 ```{ojs}
 // Chart 1 year pill selector (synced with Charts 2 & 3)
@@ -733,7 +733,7 @@ html`<div class="year-pills">
 
 ## Daily Listening
 
-Daily minutes listened across the calendar year.
+Every day of the year, shaded by minutes listened.
 
 ```{ojs}
 // Chart 2 year pill selector (synced with Chart 1)
@@ -898,7 +898,7 @@ html`<div class="year-pills">
 
 ## Discovery vs. Replay
 
-Total minutes listened compared against unique tracks played each year.
+Total minutes vs. unique tracks played each year.
 
 ```{ojs}
 // Chart 3 year pill selector (synced with Charts 1 & 2; excludes partial 2016)
