@@ -865,11 +865,10 @@ html`<div class="year-pills">
         <div class="cal-scroll">${chart}</div>
 
         <div class="unwrapped-footer">
-          <div class="legend-row" style="justify-content: space-between; align-items: center;">
-            <span>0 · 1–59 · 60–119 · 120–239 · 240+ min</span>
+          <div class="legend-row" style="justify-content: flex-end; align-items: center;">
             <span class="cal-legend">
               <span>Less</span>
-              ${bucketColors.map(c => html`<span class="cal-swatch" style="background: ${c};"></span>`)}
+              ${bucketColors.map((c, i) => html`<span class="cal-swatch" style="background: ${c};" title="${["0 min", "1–59 min", "60–119 min", "120–239 min", "240+ min"][i]}"></span>`)}
               <span>More</span>
             </span>
           </div>
