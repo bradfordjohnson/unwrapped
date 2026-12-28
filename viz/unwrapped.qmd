@@ -1,0 +1,481 @@
+---
+title: "Unwrapped"
+subtitle: "Rebuilding and extending Spotify Wrapped from raw listening history"
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: false
+execute:
+  echo: false
+---
+
+```{=html}
+<style>
+  :root {
+    --uw-accent: #1db954;
+    --uw-up: #16a34a;
+    --uw-down: #dc2626;
+    --uw-muted: #6b7280;
+    --uw-prev: #d1d5db;
+    --uw-rule: #d1d5db;
+    --uw-cutoff: #9ca3af;
+    --uw-border: var(--bs-border-color, #e5e7eb);
+    --uw-surface: var(--bs-body-bg, #ffffff);
+    --uw-tip-bg: #ffffff;
+    --uw-tip-border: #d1d5db;
+    --uw-pill-active-bg: #111827;
+    --uw-pill-active-fg: #ffffff;
+  }
+  body.quarto-dark,
+  [data-bs-theme="dark"] {
+    --uw-accent: #1ed760;
+    --uw-up: #4ade80;
+    --uw-down: #f87171;
+    --uw-muted: #9ca3af;
+    --uw-prev: #4b5563;
+    --uw-rule: #374151;
+    --uw-cutoff: #6b7280;
+    --uw-border: var(--bs-border-color, #2d333b);
+    --uw-surface: var(--bs-body-bg, #161b22);
+    --uw-tip-bg: #1f242c;
+    --uw-tip-border: #374151;
+    --uw-pill-active-bg: #f3f4f6;
+    --uw-pill-active-fg: #111827;
+  }
+
+  .unwrapped-widget {
+    font-family: inherit;
+    color: var(--bs-body-color, #1f2937);
+    max-width: 820px;
+    margin: 1.5rem 0;
+  }
+  .year-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.1rem;
+  }
+  button.year-pill,
+  button.year-pill.btn {
+    appearance: none;
+    background: transparent !important;
+    color: var(--uw-muted) !important;
+    border: 1px solid var(--uw-border) !important;
+    border-radius: 999px !important;
+    padding: 0.26rem 0.72rem !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button.year-pill:hover,
+  button.year-pill.btn:hover {
+    border-color: var(--bs-body-color, currentColor) !important;
+    color: var(--bs-body-color, currentColor) !important;
+    background: transparent !important;
+  }
+  button.year-pill.active,
+  button.year-pill.active:hover,
+  button.year-pill.btn.active,
+  button.year-pill.btn.active:hover {
+    background: var(--uw-pill-active-bg) !important;
+    color: var(--uw-pill-active-fg) !important;
+    border-color: var(--uw-pill-active-bg) !important;
+  }
+  .unwrapped-card {
+    border: 1px solid var(--uw-border);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem 1.25rem;
+    background: var(--uw-surface);
+  }
+  .unwrapped-kpi-block {
+    margin-bottom: 1.25rem;
+  }
+  .kpi-value-line {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+  .unwrapped-kpi-primary {
+    font-size: 3.1rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .unwrapped-kpi-unit {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--uw-muted);
+  }
+  .unwrapped-kpi-label {
+    font-size: 0.84rem;
+    color: var(--uw-muted);
+    margin-top: 0.3rem;
+  }
+  .unwrapped-kpi-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--uw-muted);
+  }
+  .unwrapped-kpi-sub strong {
+    color: var(--bs-body-color, currentColor);
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .yoy-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--uw-muted);
+    background: transparent;
+    border: 1px solid var(--uw-border);
+    border-radius: 999px;
+    padding: 0.14rem 0.55rem;
+    vertical-align: middle;
+  }
+  .yoy-text-subtle {
+    font-size: 0.73rem;
+    padding: 0.09rem 0.46rem;
+  }
+  .yoy-up {
+    color: var(--uw-up);
+    font-weight: 600;
+  }
+  .yoy-down {
+    color: var(--uw-down);
+    font-weight: 600;
+  }
+  .yoy-flat {
+    color: var(--uw-muted);
+    font-weight: 600;
+  }
+  .unwrapped-footer {
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    color: var(--uw-muted);
+    line-height: 1.5;
+  }
+  .unwrapped-footer a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 0.35rem;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    display: inline-block;
+    width: 18px;
+    height: 0;
+  }
+  .swatch-wrapped {
+    border-top: 3px solid var(--uw-accent);
+  }
+  .swatch-eoy {
+    border-top: 3px dashed var(--bs-body-color, currentColor);
+  }
+  .swatch-prev {
+    border-top: 2px solid var(--uw-prev);
+  }
+</style>
+```
+
+```{ojs}
+raw = FileAttachment("daily_metrics_comparison.csv").csv({ typed: true })
+
+// Align all years onto a single Jan–Dec UTC axis (2024 is a leap year so Feb 29 is valid)
+// Sort ascending by ISO date so the chart is independent of CSV sort order
+data = raw.map(d => {
+  const iso = d.date_day instanceof Date
+    ? d.date_day.toISOString().slice(0, 10)
+    : String(d.date_day).slice(0, 10);
+  const year = Number(iso.slice(0, 4));
+  const monthDay = iso.slice(5);
+  return {
+    ...d,
+    iso,
+    year,
+    monthDay,
+    cal_date: new Date(`2024-${monthDay}T00:00:00Z`),
+    // Completed whole minutes (truncated, not rounded up)
+    cum_minutes: Math.floor(d.ytd_minutes)
+  };
+}).sort((a, b) => a.iso.localeCompare(b.iso))
+
+years = Array.from(new Set(data.map(d => d.year))).sort((a, b) => b - a)
+cutoffDate = new Date("2024-11-15T00:00:00Z")
+jan1 = new Date("2024-01-01T00:00:00Z")
+dec31 = new Date("2024-12-31T00:00:00Z")
+fmtInt = n => n == null ? "—" : Math.floor(n).toLocaleString("en-US")
+
+function formatYoYBadge(curr, prev, suffix, subtle = false) {
+  if (curr == null || prev == null || prev === 0) return "";
+  const pct = ((curr - prev) / prev) * 100;
+  const sign = pct > 0 ? "+" : "";
+  const cls = pct > 0.05 ? "yoy-up" : pct < -0.05 ? "yoy-down" : "yoy-flat";
+  return html`<span class="yoy-text ${subtle ? "yoy-text-subtle" : ""}"><span class="${cls}">${sign}${pct.toFixed(1)}%</span> ${suffix}</span>`;
+}
+```
+
+```{ojs}
+// Compact year pill selector (no commas, single-click switching)
+viewof focusYear = {
+  let value = years[0];
+  const container = html`<div class="year-pills"></div>`;
+  const render = () => {
+    container.replaceChildren(
+      ...years.map(y => {
+        const btn = html`<button
+          type="button"
+          class="year-pill ${y === value ? "active" : ""}"
+          data-ui-section="unwrapped_cumulative_listening"
+          data-element-type="year_pill"
+          data-element-text="${y}"
+          aria-pressed="${y === value ? "true" : "false"}"
+        >${y}</button>`;
+        btn.onclick = () => {
+          value = y;
+          container.value = value;
+          render();
+          container.dispatchEvent(new CustomEvent("input"));
+        };
+        return btn;
+      })
+    );
+  };
+  container.value = value;
+  render();
+  return container;
+}
+```
+
+```{ojs}
+{
+  const prevYear = focusYear - 1;
+  const focusRows = data.filter(d => d.year === focusYear);
+  const prevRows = data.filter(d => d.year === prevYear);
+
+  const wrappedRows = focusRows.filter(d => d.cal_date <= cutoffDate);
+  const postWrappedRows = focusRows.filter(d => d.cal_date >= cutoffDate);
+
+  const wrappedCutoffRow = wrappedRows.length ? wrappedRows[wrappedRows.length - 1] : null;
+  const lastRow = focusRows.length ? focusRows[focusRows.length - 1] : null;
+  const prevCutoffRow = prevRows.find(d => d.monthDay === "11-15") ?? null;
+  const prevLastRow = prevRows.length ? prevRows[prevRows.length - 1] : null;
+
+  const isFullYear = lastRow?.monthDay === "12-31";
+  const lastDateShort = lastRow
+    ? lastRow.cal_date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+    : "Dec 31";
+  const postCutoffLegend = isFullYear ? "Through Dec 31" : `Through ${lastDateShort}`;
+  const secondaryPeriodLabel = isFullYear ? "through Dec 31" : `through ${lastDateShort}`;
+
+  const wrappedMins = wrappedCutoffRow ? wrappedCutoffRow.cum_minutes : 0;
+  const lastMins = lastRow ? lastRow.cum_minutes : 0;
+  const postWrappedAdded = Math.max(0, lastMins - wrappedMins);
+
+  const wrappedYoY = formatYoYBadge(
+    wrappedMins,
+    prevCutoffRow?.cum_minutes,
+    `vs. ${prevYear}`
+  );
+  const latestYoY = formatYoYBadge(
+    lastMins,
+    prevLastRow?.cum_minutes,
+    `vs. ${prevYear} EOY`,
+    true
+  );
+
+  const yMax = Math.max(
+    lastRow ? lastRow.cum_minutes : 0,
+    prevLastRow ? prevLastRow.cum_minutes : 0,
+    1
+  ) * 1.08;
+
+  // Prevent end-of-line label overlap when focus and previous year finish close together
+  const labelsClose = lastRow && prevLastRow &&
+    Math.abs(lastRow.cum_minutes - prevLastRow.cum_minutes) / yMax < 0.08;
+  const focusLabelDy = labelsClose
+    ? (lastRow.cum_minutes >= prevLastRow.cum_minutes ? -8 : 8)
+    : 0;
+  const prevLabelDy = labelsClose
+    ? (prevLastRow.cum_minutes > lastRow.cum_minutes ? -8 : 8)
+    : 0;
+
+  const chart = Plot.plot({
+    width: 760,
+    height: 320,
+    marginTop: 18,
+    marginRight: 115,
+    marginBottom: 40,
+    marginLeft: 12,
+    style: {
+      background: "transparent",
+      color: "currentColor",
+      fontFamily: "inherit",
+      fontSize: "12px"
+    },
+    x: {
+      type: "utc",
+      domain: [jan1, dec31],
+      axis: null
+    },
+    y: {
+      domain: [0, yMax],
+      axis: null
+    },
+    marks: [
+      Plot.ruleX([cutoffDate], {
+        stroke: "var(--uw-cutoff)",
+        strokeDasharray: "3,5"
+      }),
+      prevRows.length ? Plot.lineY(prevRows, {
+        x: "cal_date",
+        y: "cum_minutes",
+        stroke: "var(--uw-prev)",
+        strokeWidth: 1.75
+      }) : null,
+      Plot.lineY(wrappedRows, {
+        x: "cal_date",
+        y: "cum_minutes",
+        stroke: "var(--uw-accent)",
+        strokeWidth: 3
+      }),
+      postWrappedRows.length > 1 ? Plot.lineY(postWrappedRows, {
+        x: "cal_date",
+        y: "cum_minutes",
+        stroke: "currentColor",
+        strokeWidth: 2.75,
+        strokeDasharray: "6,5"
+      }) : null,
+      wrappedCutoffRow ? Plot.dot([wrappedCutoffRow], {
+        x: "cal_date",
+        y: "cum_minutes",
+        fill: "var(--uw-accent)",
+        stroke: "var(--uw-surface)",
+        strokeWidth: 2,
+        r: 4.5
+      }) : null,
+      lastRow ? Plot.text([lastRow], {
+        x: "cal_date",
+        y: "cum_minutes",
+        text: d => `${d.year}: ${fmtInt(d.cum_minutes)}`,
+        dx: 8,
+        dy: focusLabelDy,
+        textAnchor: "start",
+        fill: "currentColor",
+        fontWeight: "600",
+        fontSize: 12
+      }) : null,
+      prevLastRow ? Plot.text([prevLastRow], {
+        x: "cal_date",
+        y: "cum_minutes",
+        text: d => `${d.year}: ${fmtInt(d.cum_minutes)}`,
+        dx: 8,
+        dy: prevLabelDy,
+        textAnchor: "start",
+        fill: "var(--uw-muted)",
+        fontSize: 12
+      }) : null,
+      Plot.text(
+        [
+          { x: jan1, text: "Jan", fill: "var(--uw-muted)", anchor: "start", weight: "400" },
+          { x: cutoffDate, text: "Nov 15", fill: "currentColor", anchor: "middle", weight: "600" },
+          { x: dec31, text: "Dec 31", fill: "var(--uw-muted)", anchor: "end", weight: "400" }
+        ],
+        {
+          x: "x",
+          y: 0,
+          dy: 22,
+          text: "text",
+          fill: "fill",
+          textAnchor: "anchor",
+          fontWeight: "weight",
+          fontSize: 13
+        }
+      ),
+      Plot.tip(
+        [...focusRows, ...prevRows],
+        Plot.pointer({
+          x: "cal_date",
+          y: "cum_minutes",
+          fill: "var(--uw-tip-bg)",
+          stroke: "var(--uw-tip-border)",
+          title: d => {
+            const base = `${d.iso}\n${fmtInt(d.cum_minutes)} minutes`;
+            if (d.year === focusYear && d.prev_year_ytd_minutes) {
+              const py = Math.floor(d.prev_year_ytd_minutes);
+              const pct = ((d.cum_minutes - py) / py) * 100;
+              const sign = pct > 0 ? "+" : "";
+              return `${base}\n${sign}${pct.toFixed(1)}% vs. ${prevYear} same date (${fmtInt(py)})`;
+            }
+            return base;
+          }
+        })
+      )
+    ]
+  });
+
+  return html`
+    <div class="unwrapped-widget">
+      <div class="unwrapped-card">
+        <div class="unwrapped-kpi-block">
+          <div class="kpi-value-line">
+            <span class="unwrapped-kpi-primary">${fmtInt(wrappedMins)}</span>
+            <span class="unwrapped-kpi-unit">minutes</span>
+            ${wrappedYoY}
+          </div>
+          <div class="unwrapped-kpi-label">Jan 1 – Nov 15</div>
+
+          ${postWrappedAdded > 0 ? html`
+            <div class="unwrapped-kpi-sub">
+              <span><span class="${postWrappedAdded > 0 ? "yoy-up" : postWrappedAdded < 0 ? "yoy-down" : "yoy-flat"}">${postWrappedAdded > 0 ? "+" : ""}${fmtInt(postWrappedAdded)}</span> ${secondaryPeriodLabel} (<strong>${fmtInt(lastMins)}</strong>)</span>
+              ${latestYoY}
+            </div>
+          ` : ""}
+        </div>
+
+        ${chart}
+
+        <div class="unwrapped-footer">
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-wrapped"></span>Wrapped window</span>
+            <span class="legend-item"><span class="swatch swatch-eoy"></span>${postCutoffLegend}</span>
+            ${prevLastRow ? html`
+              <span class="legend-item"><span class="swatch swatch-prev"></span>${prevYear}</span>
+            ` : ""}
+          </div>
+          <div>
+            Cutoff based on the <a
+              href="https://support.spotify.com/us/article/spotify-wrapped/"
+              target="_blank"
+              rel="noopener"
+              data-ui-section="unwrapped_cumulative_listening"
+              data-element-type="external_link"
+              data-element-text="2026 Spotify Wrapped"
+            >2026 Spotify Wrapped</a> window.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+```
