@@ -243,8 +243,25 @@ execute:
     .unwrapped-card {
       padding: 1.15rem 1.1rem 1rem;
     }
+    .kpi-value-line {
+      row-gap: 0.4rem;
+      column-gap: 0.45rem;
+      align-items: center;
+    }
     .unwrapped-kpi-primary {
       font-size: 2.35rem;
+    }
+    .unwrapped-kpi-unit {
+      font-size: 0.92rem;
+    }
+    .unwrapped-kpi-label {
+      margin-top: 0.4rem;
+    }
+    .unwrapped-kpi-sub {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+      margin-top: 0.5rem;
     }
   }
 </style>
