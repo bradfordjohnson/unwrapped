@@ -237,12 +237,14 @@ function formatYoYBadge(curr, prev, suffix, subtle = false) {
 
 ```{ojs}
 // Compact year pill selector (no commas, single-click switching)
+pillOptions = ["All", ...years]
+
 viewof focusYear = {
   let value = years[0];
   const container = html`<div class="year-pills"></div>`;
   const render = () => {
     container.replaceChildren(
-      ...years.map(y => {
+      ...pillOptions.map(y => {
         const btn = html`<button
           type="button"
           class="year-pill ${y === value ? "active" : ""}"
@@ -269,6 +271,180 @@ viewof focusYear = {
 
 ```{ojs}
 {
+  const isAll = focusYear === "All";
+  const latestYear = years[0];
+  const earliestYear = years[years.length - 1];
+
+  if (isAll) {
+    // Per-year final rows for summary stats & clean anchor labels
+    const yearFinals = years.map(y => {
+      const rows = data.filter(d => d.year === y);
+      return { year: y, row: rows[rows.length - 1], count: rows.length };
+    }).filter(d => d.row);
+
+    const allTimeMins = Math.floor(
+      yearFinals.reduce((acc, d) => acc + d.row.ytd_minutes, 0)
+    );
+    const fullYearFinals = yearFinals.filter(d => d.count >= 365);
+    const peakYearObj = yearFinals.reduce((a, b) =>
+      b.row.cum_minutes > a.row.cum_minutes ? b : a
+    );
+    const lowFullYearObj = fullYearFinals.reduce((a, b) =>
+      b.row.cum_minutes < a.row.cum_minutes ? b : a
+    );
+
+    const latestRows = data.filter(d => d.year === latestYear);
+    const latestWrappedRows = latestRows.filter(d => d.cal_date <= cutoffDate);
+    const latestPostRows = latestRows.filter(d => d.cal_date >= cutoffDate);
+    const latestCutoffRow = latestWrappedRows[latestWrappedRows.length - 1] ?? null;
+    const latestLastRow = latestRows[latestRows.length - 1] ?? null;
+    const latestDateShort = latestLastRow
+      ? latestLastRow.cal_date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+      : "Dec 31";
+    const latestPostLegend = latestLastRow?.monthDay === "12-31"
+      ? "Through Dec 31"
+      : `Through ${latestDateShort}`;
+
+    const otherRows = data.filter(d => d.year !== latestYear);
+    const yMax = peakYearObj.row.cum_minutes * 1.08;
+
+    // Anchor labels for Peak, Latest, and Low full year (deduped if Latest is Peak/Low)
+    const labelRows = [
+      { row: peakYearObj.row, color: "var(--uw-muted)", weight: "500" },
+      { row: latestLastRow, color: "currentColor", weight: "600" },
+      { row: lowFullYearObj.row, color: "var(--uw-muted)", weight: "500" }
+    ].filter((item, idx, arr) =>
+      item.row && arr.findIndex(x => x.row?.year === item.row.year) === idx
+    );
+
+    const chart = Plot.plot({
+      width: 760,
+      height: 320,
+      marginTop: 18,
+      marginRight: 115,
+      marginBottom: 40,
+      marginLeft: 12,
+      style: {
+        background: "transparent",
+        color: "currentColor",
+        fontFamily: "inherit",
+        fontSize: "12px"
+      },
+      x: { type: "utc", domain: [jan1, dec31], axis: null },
+      y: { domain: [0, yMax], axis: null },
+      marks: [
+        Plot.ruleX([cutoffDate], {
+          stroke: "var(--uw-cutoff)",
+          strokeDasharray: "3,5"
+        }),
+        Plot.lineY(otherRows, {
+          x: "cal_date",
+          y: "cum_minutes",
+          z: "year",
+          stroke: "var(--uw-prev)",
+          strokeWidth: 1.5
+        }),
+        Plot.lineY(latestWrappedRows, {
+          x: "cal_date",
+          y: "cum_minutes",
+          stroke: "var(--uw-accent)",
+          strokeWidth: 3
+        }),
+        latestPostRows.length > 1 ? Plot.lineY(latestPostRows, {
+          x: "cal_date",
+          y: "cum_minutes",
+          stroke: "currentColor",
+          strokeWidth: 2.75,
+          strokeDasharray: "6,5"
+        }) : null,
+        latestCutoffRow ? Plot.dot([latestCutoffRow], {
+          x: "cal_date",
+          y: "cum_minutes",
+          fill: "var(--uw-accent)",
+          stroke: "var(--uw-surface)",
+          strokeWidth: 2,
+          r: 4.5
+        }) : null,
+        ...labelRows.map(({ row, color, weight }) =>
+          Plot.text([row], {
+            x: "cal_date",
+            y: "cum_minutes",
+            text: d => `${d.year}: ${fmtInt(d.cum_minutes)}`,
+            dx: 8,
+            textAnchor: "start",
+            fill: color,
+            fontWeight: weight,
+            fontSize: 12
+          })
+        ),
+        Plot.text(
+          [
+            { x: jan1, text: "Jan", fill: "var(--uw-muted)", anchor: "start", weight: "400" },
+            { x: cutoffDate, text: "Nov 15", fill: "currentColor", anchor: "middle", weight: "600" },
+            { x: dec31, text: "Dec 31", fill: "var(--uw-muted)", anchor: "end", weight: "400" }
+          ],
+          {
+            x: "x",
+            y: 0,
+            dy: 22,
+            text: "text",
+            fill: "fill",
+            textAnchor: "anchor",
+            fontWeight: "weight",
+            fontSize: 13
+          }
+        ),
+        Plot.tip(
+          data,
+          Plot.pointer({
+            x: "cal_date",
+            y: "cum_minutes",
+            fill: "var(--uw-tip-bg)",
+            stroke: "var(--uw-tip-border)",
+            title: d => `${d.iso}\n${fmtInt(d.cum_minutes)} minutes`
+          })
+        )
+      ]
+    });
+
+    return html`
+      <div class="unwrapped-widget">
+        <div class="unwrapped-card">
+          <div class="unwrapped-kpi-block">
+            <div class="kpi-value-line">
+              <span class="unwrapped-kpi-primary">${fmtInt(allTimeMins)}</span>
+              <span class="unwrapped-kpi-unit">minutes</span>
+            </div>
+            <div class="unwrapped-kpi-label">${earliestYear} – ${latestYear} (${years.length} years)</div>
+            <div class="unwrapped-kpi-sub">
+              <span>Peak: <strong>${peakYearObj.year}</strong> (${fmtInt(peakYearObj.row.cum_minutes)}) · Low: <strong>${lowFullYearObj.year}</strong> (${fmtInt(lowFullYearObj.row.cum_minutes)})</span>
+            </div>
+          </div>
+
+          ${chart}
+
+          <div class="unwrapped-footer">
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-wrapped"></span>${latestYear} Wrapped</span>
+              <span class="legend-item"><span class="swatch swatch-eoy"></span>${latestPostLegend}</span>
+              <span class="legend-item"><span class="swatch swatch-prev"></span>${earliestYear}–${latestYear - 1}</span>
+            </div>
+            <div>
+              Cutoff based on the <a
+                href="https://support.spotify.com/us/article/spotify-wrapped/"
+                target="_blank"
+                rel="noopener"
+                data-ui-section="unwrapped_cumulative_listening"
+                data-element-type="external_link"
+                data-element-text="2026 Spotify Wrapped"
+              >2026 Spotify Wrapped</a> window.
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   const prevYear = focusYear - 1;
   const focusRows = data.filter(d => d.year === focusYear);
   const prevRows = data.filter(d => d.year === prevYear);
