@@ -680,7 +680,7 @@ html`<div class="year-pills">
         <div class="unwrapped-kpi-block">
           <div class="kpi-value-line">
             <span class="unwrapped-kpi-primary">${fmtInt(wrappedMins)}</span>
-            <span class="unwrapped-kpi-unit">minutes</span>
+            <span class="unwrapped-kpi-unit">${wrappedMins === 1 ? "minute" : "minutes"}</span>
             ${wrappedYoY}
           </div>
           <div class="unwrapped-kpi-label">Jan 1 – Nov 15</div>
@@ -783,17 +783,20 @@ html`<div class="year-pills">
     ? Math.floor(activeDays.reduce((s, d) => s + d.mins, 0) / activeDays.length)
     : 0;
 
-  // Month label positions (first week of each month present in data)
+  // Month label positions (skip a partial starting month if the next month begins within 2 weeks)
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const monthLabels = [];
+  const rawMonthLabels = [];
   const seenMonths = new Set();
   for (const d of calDays) {
     const m = d.dt.getUTCMonth();
     if (!seenMonths.has(m)) {
       seenMonths.add(m);
-      monthLabels.push({ week: d.week, label: monthNames[m] });
+      rawMonthLabels.push({ week: d.week, label: monthNames[m] });
     }
   }
+  const monthLabels = rawMonthLabels.filter((m, i, arr) =>
+    i === arr.length - 1 || arr[i + 1].week - m.week >= 2
+  );
 
   const bucketColors = [
     "var(--uw-cal-0)",
