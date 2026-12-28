@@ -1,12 +1,6 @@
 ---
-title: "Unwrapped"
-subtitle: "Rebuilding and extending Spotify Wrapped from raw listening history"
-format:
-  html:
-    theme:
-      light: cosmo
-      dark: darkly
-    toc: false
+title: Unwrapped
+description: Rebuilding and extending Spotify Wrapped from raw listening history.
 execute:
   echo: false
 ---
@@ -223,20 +217,6 @@ execute:
     height: 11px;
     border-radius: 2.5px;
   }
-  .section-divider {
-    margin: 3rem 0 1.25rem;
-  }
-  .section-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 0 0 0.25rem 0;
-  }
-  .section-desc {
-    font-size: 0.9rem;
-    color: var(--uw-muted);
-    margin: 0 0 1rem 0;
-  }
   .cal-scroll {
     width: 100%;
     overflow-x: auto;
@@ -316,8 +296,12 @@ focusYear = activeYear
 calYear = activeCalYear
 ```
 
+## Cumulative Listening
+
+Cumulative minutes listened across the Spotify Wrapped window (Jan 1 – Nov 15) and through the end of the year.
+
 ```{ojs}
-// Chart 1 year pill selector (synced with Chart 2)
+// Chart 1 year pill selector (synced with Charts 2 & 3)
 html`<div class="year-pills">
   ${pillOptions.map(y => {
     const btn = html`<button
@@ -728,12 +712,9 @@ html`<div class="year-pills">
 ```
 
 
-```{=html}
-<div class="section-divider">
-  <h2 class="section-title">Daily Listening</h2>
-  <p class="section-desc">Daily minutes listened across the calendar year.</p>
-</div>
-```
+## Daily Listening
+
+Daily minutes listened across the calendar year.
 
 ```{ojs}
 // Chart 2 year pill selector (synced with Chart 1)
@@ -897,12 +878,9 @@ html`<div class="year-pills">
 }
 ```
 
-```{=html}
-<div class="section-divider">
-  <h2 class="section-title">Discovery vs. Replay</h2>
-  <p class="section-desc">Total minutes listened compared against unique tracks played each year.</p>
-</div>
-```
+## Discovery vs. Replay
+
+Total minutes listened compared against unique tracks played each year.
 
 ```{ojs}
 // Chart 3 year pill selector (synced with Charts 1 & 2; excludes partial 2016)
