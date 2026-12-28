@@ -27,6 +27,11 @@ execute:
     --uw-tip-border: #d1d5db;
     --uw-pill-active-bg: #111827;
     --uw-pill-active-fg: #ffffff;
+    --uw-cal-0: #ebedf0;
+    --uw-cal-1: #bbf7d0;
+    --uw-cal-2: #4ade80;
+    --uw-cal-3: #1db954;
+    --uw-cal-4: #15803d;
   }
   body.quarto-dark,
   [data-bs-theme="dark"] {
@@ -43,6 +48,11 @@ execute:
     --uw-tip-border: #374151;
     --uw-pill-active-bg: #f3f4f6;
     --uw-pill-active-fg: #111827;
+    --uw-cal-0: #21262d;
+    --uw-cal-1: #0e4429;
+    --uw-cal-2: #006d32;
+    --uw-cal-3: #1db954;
+    --uw-cal-4: #39d353;
   }
 
   .unwrapped-widget {
@@ -60,6 +70,7 @@ execute:
   button.year-pill,
   button.year-pill.btn {
     appearance: none;
+    flex: 0 0 auto;
     background: transparent !important;
     color: var(--uw-muted) !important;
     border: 1px solid var(--uw-border) !important;
@@ -195,6 +206,67 @@ execute:
   .swatch-prev {
     border-top: 2px solid var(--uw-prev);
   }
+  .swatch-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+  }
+  .cal-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cal-swatch {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 2.5px;
+  }
+  .section-divider {
+    margin: 3rem 0 1.25rem;
+  }
+  .section-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.25rem 0;
+  }
+  .section-desc {
+    font-size: 0.9rem;
+    color: var(--uw-muted);
+    margin: 0 0 1rem 0;
+  }
+  .cal-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .cal-scroll svg {
+    min-width: 680px;
+    display: block;
+  }
+  @media (max-width: 640px) {
+    .year-pills {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+      mask-image: linear-gradient(to right, black 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, black 90%, transparent 100%);
+    }
+    .year-pills::-webkit-scrollbar {
+      display: none;
+    }
+    .unwrapped-card {
+      padding: 1.15rem 1.1rem 1rem;
+    }
+    .unwrapped-kpi-primary {
+      font-size: 2.35rem;
+    }
+  }
 </style>
 ```
 
@@ -236,43 +308,40 @@ function formatYoYBadge(curr, prev, suffix, subtle = false) {
 ```
 
 ```{ojs}
-// Compact year pill selector (no commas, single-click switching)
+// Shared reactive year state synced across charts
 pillOptions = ["All", ...years]
+mutable activeYear = years[0]
+mutable activeCalYear = years[0]
+focusYear = activeYear
+calYear = activeCalYear
+```
 
-viewof focusYear = {
-  let value = years[0];
-  const container = html`<div class="year-pills"></div>`;
-  const render = () => {
-    container.replaceChildren(
-      ...pillOptions.map(y => {
-        const btn = html`<button
-          type="button"
-          class="year-pill ${y === value ? "active" : ""}"
-          data-ui-section="unwrapped_cumulative_listening"
-          data-element-type="year_pill"
-          data-element-text="${y}"
-          aria-pressed="${y === value ? "true" : "false"}"
-        >${y}</button>`;
-        btn.onclick = () => {
-          value = y;
-          container.value = value;
-          render();
-          container.dispatchEvent(new CustomEvent("input"));
-        };
-        return btn;
-      })
-    );
-  };
-  container.value = value;
-  render();
-  return container;
-}
+```{ojs}
+// Chart 1 year pill selector (synced with Chart 2)
+html`<div class="year-pills">
+  ${pillOptions.map(y => {
+    const btn = html`<button
+      type="button"
+      class="year-pill ${y === activeYear ? "active" : ""}"
+      data-ui-section="unwrapped_cumulative_listening"
+      data-element-type="year_pill"
+      data-element-text="${y}"
+      aria-pressed="${y === activeYear ? "true" : "false"}"
+    >${y}</button>`;
+    btn.onclick = () => {
+      mutable activeYear = y;
+      if (y !== "All") mutable activeCalYear = y;
+    };
+    return btn;
+  })}
+</div>`
 ```
 
 ```{ojs}
 {
   const isAll = focusYear === "All";
   const latestYear = years[0];
+  const highlightYear = years.includes(calYear) && calYear !== 2016 ? calYear : latestYear;
   const earliestYear = years[years.length - 1];
 
   if (isAll) {
@@ -317,13 +386,16 @@ viewof focusYear = {
       item.row && arr.findIndex(x => x.row?.year === item.row.year) === idx
     );
 
+    const chartW = Math.min(760, Math.max(260, width - 36));
+    const isNarrow = chartW < 500;
+
     const chart = Plot.plot({
-      width: 760,
-      height: 320,
+      width: chartW,
+      height: isNarrow ? 235 : 320,
       marginTop: 18,
-      marginRight: 115,
-      marginBottom: 40,
-      marginLeft: 12,
+      marginRight: isNarrow ? 48 : 115,
+      marginBottom: 38,
+      marginLeft: 8,
       style: {
         background: "transparent",
         color: "currentColor",
@@ -348,13 +420,13 @@ viewof focusYear = {
           x: "cal_date",
           y: "cum_minutes",
           stroke: "var(--uw-accent)",
-          strokeWidth: 3
+          strokeWidth: isNarrow ? 2.5 : 3
         }),
         latestPostRows.length > 1 ? Plot.lineY(latestPostRows, {
           x: "cal_date",
           y: "cum_minutes",
           stroke: "currentColor",
-          strokeWidth: 2.75,
+          strokeWidth: isNarrow ? 2.25 : 2.75,
           strokeDasharray: "6,5"
         }) : null,
         latestCutoffRow ? Plot.dot([latestCutoffRow], {
@@ -369,31 +441,29 @@ viewof focusYear = {
           Plot.text([row], {
             x: "cal_date",
             y: "cum_minutes",
-            text: d => `${d.year}: ${fmtInt(d.cum_minutes)}`,
-            dx: 8,
+            text: d => isNarrow ? String(d.year) : `${d.year}: ${fmtInt(d.cum_minutes)}`,
+            dx: 6,
             textAnchor: "start",
             fill: color,
             fontWeight: weight,
-            fontSize: 12
+            fontSize: isNarrow ? 11 : 12
           })
         ),
-        Plot.text(
-          [
-            { x: jan1, text: "Jan", fill: "var(--uw-muted)", anchor: "start", weight: "400" },
-            { x: cutoffDate, text: "Nov 15", fill: "currentColor", anchor: "middle", weight: "600" },
-            { x: dec31, text: "Dec 31", fill: "var(--uw-muted)", anchor: "end", weight: "400" }
-          ],
-          {
-            x: "x",
-            y: 0,
-            dy: 22,
-            text: "text",
-            fill: "fill",
-            textAnchor: "anchor",
-            fontWeight: "weight",
-            fontSize: 13
-          }
-        ),
+        Plot.text([{ x: jan1, text: "Jan" }], {
+          x: "x", y: 0, dy: 22, text: "text",
+          fill: "var(--uw-muted)", textAnchor: "start", fontWeight: "400",
+          fontSize: isNarrow ? 11.5 : 13
+        }),
+        Plot.text([{ x: cutoffDate, text: "Nov 15" }], {
+          x: "x", y: 0, dx: isNarrow ? -4 : 0, dy: 22, text: "text",
+          fill: "currentColor", textAnchor: isNarrow ? "end" : "middle", fontWeight: "600",
+          fontSize: isNarrow ? 11.5 : 13
+        }),
+        Plot.text([{ x: dec31, text: "Dec 31" }], {
+          x: "x", y: 0, dx: isNarrow ? 4 : 0, dy: 22, text: "text",
+          fill: "var(--uw-muted)", textAnchor: isNarrow ? "start" : "end", fontWeight: "400",
+          fontSize: isNarrow ? 11.5 : 13
+        }),
         Plot.tip(
           data,
           Plot.pointer({
@@ -415,7 +485,7 @@ viewof focusYear = {
               <span class="unwrapped-kpi-primary">${fmtInt(allTimeMins)}</span>
               <span class="unwrapped-kpi-unit">minutes</span>
             </div>
-            <div class="unwrapped-kpi-label">${earliestYear} – ${latestYear} (${years.length} years)</div>
+            <div class="unwrapped-kpi-label">${earliestYear} – ${latestYear}</div>
             <div class="unwrapped-kpi-sub">
               <span>Peak: <strong>${peakYearObj.year}</strong> (${fmtInt(peakYearObj.row.cum_minutes)}) · Low: <strong>${lowFullYearObj.year}</strong> (${fmtInt(lowFullYearObj.row.cum_minutes)})</span>
             </div>
@@ -486,23 +556,26 @@ viewof focusYear = {
     1
   ) * 1.08;
 
+  const chartW = Math.min(760, Math.max(260, width - 36));
+  const isNarrow = chartW < 500;
+
   // Prevent end-of-line label overlap when focus and previous year finish close together
   const labelsClose = lastRow && prevLastRow &&
-    Math.abs(lastRow.cum_minutes - prevLastRow.cum_minutes) / yMax < 0.08;
+    Math.abs(lastRow.cum_minutes - prevLastRow.cum_minutes) / yMax < (isNarrow ? 0.12 : 0.08);
   const focusLabelDy = labelsClose
-    ? (lastRow.cum_minutes >= prevLastRow.cum_minutes ? -8 : 8)
+    ? (lastRow.cum_minutes >= prevLastRow.cum_minutes ? -9 : 9)
     : 0;
   const prevLabelDy = labelsClose
-    ? (prevLastRow.cum_minutes > lastRow.cum_minutes ? -8 : 8)
+    ? (prevLastRow.cum_minutes > lastRow.cum_minutes ? -9 : 9)
     : 0;
 
   const chart = Plot.plot({
-    width: 760,
-    height: 320,
+    width: chartW,
+    height: isNarrow ? 235 : 320,
     marginTop: 18,
-    marginRight: 115,
-    marginBottom: 40,
-    marginLeft: 12,
+    marginRight: isNarrow ? 48 : 115,
+    marginBottom: 38,
+    marginLeft: 8,
     style: {
       background: "transparent",
       color: "currentColor",
@@ -533,13 +606,13 @@ viewof focusYear = {
         x: "cal_date",
         y: "cum_minutes",
         stroke: "var(--uw-accent)",
-        strokeWidth: 3
+        strokeWidth: isNarrow ? 2.5 : 3
       }),
       postWrappedRows.length > 1 ? Plot.lineY(postWrappedRows, {
         x: "cal_date",
         y: "cum_minutes",
         stroke: "currentColor",
-        strokeWidth: 2.75,
+        strokeWidth: isNarrow ? 2.25 : 2.75,
         strokeDasharray: "6,5"
       }) : null,
       wrappedCutoffRow ? Plot.dot([wrappedCutoffRow], {
@@ -553,41 +626,39 @@ viewof focusYear = {
       lastRow ? Plot.text([lastRow], {
         x: "cal_date",
         y: "cum_minutes",
-        text: d => `${d.year}: ${fmtInt(d.cum_minutes)}`,
-        dx: 8,
+        text: d => isNarrow ? String(d.year) : `${d.year}: ${fmtInt(d.cum_minutes)}`,
+        dx: 6,
         dy: focusLabelDy,
         textAnchor: "start",
         fill: "currentColor",
         fontWeight: "600",
-        fontSize: 12
+        fontSize: isNarrow ? 11 : 12
       }) : null,
       prevLastRow ? Plot.text([prevLastRow], {
         x: "cal_date",
         y: "cum_minutes",
-        text: d => `${d.year}: ${fmtInt(d.cum_minutes)}`,
-        dx: 8,
+        text: d => isNarrow ? String(d.year) : `${d.year}: ${fmtInt(d.cum_minutes)}`,
+        dx: 6,
         dy: prevLabelDy,
         textAnchor: "start",
         fill: "var(--uw-muted)",
-        fontSize: 12
+        fontSize: isNarrow ? 11 : 12
       }) : null,
-      Plot.text(
-        [
-          { x: jan1, text: "Jan", fill: "var(--uw-muted)", anchor: "start", weight: "400" },
-          { x: cutoffDate, text: "Nov 15", fill: "currentColor", anchor: "middle", weight: "600" },
-          { x: dec31, text: "Dec 31", fill: "var(--uw-muted)", anchor: "end", weight: "400" }
-        ],
-        {
-          x: "x",
-          y: 0,
-          dy: 22,
-          text: "text",
-          fill: "fill",
-          textAnchor: "anchor",
-          fontWeight: "weight",
-          fontSize: 13
-        }
-      ),
+      Plot.text([{ x: jan1, text: "Jan" }], {
+        x: "x", y: 0, dy: 22, text: "text",
+        fill: "var(--uw-muted)", textAnchor: "start", fontWeight: "400",
+        fontSize: isNarrow ? 11.5 : 13
+      }),
+      Plot.text([{ x: cutoffDate, text: "Nov 15" }], {
+        x: "x", y: 0, dx: isNarrow ? -4 : 0, dy: 22, text: "text",
+        fill: "currentColor", textAnchor: isNarrow ? "end" : "middle", fontWeight: "600",
+        fontSize: isNarrow ? 11.5 : 13
+      }),
+      Plot.text([{ x: dec31, text: "Dec 31" }], {
+        x: "x", y: 0, dx: isNarrow ? 4 : 0, dy: 22, text: "text",
+        fill: "var(--uw-muted)", textAnchor: isNarrow ? "start" : "end", fontWeight: "400",
+        fontSize: isNarrow ? 11.5 : 13
+      }),
       Plot.tip(
         [...focusRows, ...prevRows],
         Plot.pointer({
@@ -649,6 +720,382 @@ viewof focusYear = {
               data-element-text="2026 Spotify Wrapped"
             >2026 Spotify Wrapped</a> window.
           </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+```
+
+
+```{=html}
+<div class="section-divider">
+  <h2 class="section-title">Daily Listening</h2>
+  <p class="section-desc">Daily minutes listened across the calendar year.</p>
+</div>
+```
+
+```{ojs}
+// Chart 2 year pill selector (synced with Chart 1)
+html`<div class="year-pills">
+  ${years.map(y => {
+    const btn = html`<button
+      type="button"
+      class="year-pill ${y === activeCalYear ? "active" : ""}"
+      data-ui-section="unwrapped_calendar_heatmap"
+      data-element-type="year_pill"
+      data-element-text="${y}"
+      aria-pressed="${y === activeCalYear ? "true" : "false"}"
+    >${y}</button>`;
+    btn.onclick = () => {
+      mutable activeYear = y;
+      mutable activeCalYear = y;
+    };
+    return btn;
+  })}
+</div>`
+```
+
+```{ojs}
+{
+  const rows = data.filter(d => d.year === calYear);
+  const jan1OfYear = new Date(Date.UTC(calYear, 0, 1));
+  const jan1Dow = jan1OfYear.getUTCDay(); // 0=Sun..6=Sat
+
+  const calDays = rows.map(d => {
+    const dt = new Date(`${d.iso}T00:00:00Z`);
+    const dayIndex = Math.round((dt - jan1OfYear) / 86400000);
+    const week = Math.floor((dayIndex + jan1Dow) / 7);
+    const dow = dt.getUTCDay();
+    const mins = d.daily_minutes || 0;
+    const bucket = mins <= 0 ? 0 : mins < 60 ? 1 : mins < 120 ? 2 : mins < 240 ? 3 : 4;
+    return { ...d, dt, week, dow, mins, bucket };
+  });
+
+  // Compute active days, longest streak, peak day, avg active day
+  const activeDays = calDays.filter(d => d.mins > 0);
+  const activePct = rows.length ? Math.round((activeDays.length / rows.length) * 100) : 0;
+  let longestStreak = 0;
+  let curStreak = 0;
+  for (const d of calDays) {
+    if (d.mins > 0) {
+      curStreak++;
+      if (curStreak > longestStreak) longestStreak = curStreak;
+    } else {
+      curStreak = 0;
+    }
+  }
+  const peakDay = calDays.reduce((a, b) => (b.mins > a.mins ? b : a), calDays[0]);
+  const peakDateLabel = peakDay
+    ? peakDay.dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+    : "—";
+  const avgActiveMin = activeDays.length
+    ? Math.floor(activeDays.reduce((s, d) => s + d.mins, 0) / activeDays.length)
+    : 0;
+
+  // Month label positions (first week of each month present in data)
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthLabels = [];
+  const seenMonths = new Set();
+  for (const d of calDays) {
+    const m = d.dt.getUTCMonth();
+    if (!seenMonths.has(m)) {
+      seenMonths.add(m);
+      monthLabels.push({ week: d.week, label: monthNames[m] });
+    }
+  }
+
+  const bucketColors = [
+    "var(--uw-cal-0)",
+    "var(--uw-cal-1)",
+    "var(--uw-cal-2)",
+    "var(--uw-cal-3)",
+    "var(--uw-cal-4)"
+  ];
+
+  const chart = Plot.plot({
+    width: 760,
+    height: 155,
+    marginTop: 22,
+    marginRight: 8,
+    marginBottom: 8,
+    marginLeft: 32,
+    style: {
+      background: "transparent",
+      color: "var(--uw-muted)",
+      fontFamily: "inherit",
+      fontSize: "11px"
+    },
+    x: {
+      domain: d3.range(0, 54),
+      axis: null
+    },
+    y: {
+      domain: [0, 1, 2, 3, 4, 5, 6],
+      tickFormat: d => (d === 1 ? "Mon" : d === 3 ? "Wed" : d === 5 ? "Fri" : ""),
+      tickSize: 0,
+      label: null
+    },
+    marks: [
+      Plot.text(monthLabels, {
+        x: "week",
+        y: 0,
+        dy: -16,
+        text: "label",
+        textAnchor: "start",
+        fill: "var(--uw-muted)",
+        fontSize: 11
+      }),
+      Plot.cell(calDays, {
+        x: "week",
+        y: "dow",
+        fill: d => bucketColors[d.bucket],
+        rx: 2.5,
+        inset: 1.4
+      }),
+      Plot.tip(
+        calDays,
+        Plot.pointer({
+          x: "week",
+          y: "dow",
+          fill: "var(--uw-tip-bg)",
+          stroke: "var(--uw-tip-border)",
+          title: d => `${d.iso}\n${fmtInt(d.mins)} minutes · ${fmtInt(d.daily_streams)} streams · ${fmtInt(d.daily_distinct_tracks)} tracks`
+        })
+      )
+    ]
+  });
+
+  return html`
+    <div class="unwrapped-widget">
+      <div class="unwrapped-card">
+        <div class="unwrapped-kpi-block">
+          <div class="kpi-value-line">
+            <span class="unwrapped-kpi-primary">${fmtInt(activeDays.length)}</span>
+            <span class="unwrapped-kpi-unit">active days (${activePct}%)</span>
+          </div>
+          <div class="unwrapped-kpi-sub">
+            <span>Longest streak: <strong>${longestStreak} days</strong> · Avg active day: <strong>${fmtInt(avgActiveMin)} min</strong> · Peak: <strong>${peakDateLabel}</strong> (${fmtInt(peakDay?.mins)} min)</span>
+          </div>
+        </div>
+
+        <div class="cal-scroll">${chart}</div>
+
+        <div class="unwrapped-footer">
+          <div class="legend-row" style="justify-content: space-between; align-items: center;">
+            <span>0 · 1–59 · 60–119 · 120–239 · 240+ min</span>
+            <span class="cal-legend">
+              <span>Less</span>
+              ${bucketColors.map(c => html`<span class="cal-swatch" style="background: ${c};"></span>`)}
+              <span>More</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+```
+
+```{=html}
+<div class="section-divider">
+  <h2 class="section-title">Discovery vs. Replay</h2>
+  <p class="section-desc">Total minutes listened compared against unique tracks played each year.</p>
+</div>
+```
+
+```{ojs}
+// Chart 3 year pill selector (synced with Charts 1 & 2; excludes partial 2016)
+discoveryYears = years.filter(y => y !== 2016)
+
+html`<div class="year-pills">
+  ${discoveryYears.map(y => {
+    const isActive = y === (discoveryYears.includes(activeCalYear) ? activeCalYear : years[0]);
+    const btn = html`<button
+      type="button"
+      class="year-pill ${isActive ? "active" : ""}"
+      data-ui-section="unwrapped_discovery_vs_replay"
+      data-element-type="year_pill"
+      data-element-text="${y}"
+      aria-pressed="${isActive ? "true" : "false"}"
+    >${y}</button>`;
+    btn.onclick = () => {
+      mutable activeYear = y;
+      mutable activeCalYear = y;
+    };
+    return btn;
+  })}
+</div>`
+```
+
+```{ojs}
+{
+  const latestYear = years[0];
+  const highlightYear = years.includes(calYear) && calYear !== 2016 ? calYear : latestYear;
+  const yearly = years.map(y => {
+    const rows = data.filter(d => d.year === y);
+    const last = rows[rows.length - 1];
+    const mins = Math.floor(last.ytd_minutes);
+    const tracks = last.ytd_distinct_tracks;
+    const streams = last.ytd_streams;
+    const tracksPer1k = mins > 0 ? (tracks / mins) * 1000 : 0;
+    const streamsPerTrack = tracks > 0 ? streams / tracks : 0;
+    return {
+      year: y,
+      days: rows.length,
+      isPartial: rows.length < 340,
+      mins,
+      tracks,
+      streams,
+      tracksPer1k,
+      streamsPerTrack
+    };
+  }).filter(d => !d.isPartial); // Exclude partial 2016 (started Aug 26) so rates are apples-to-apples
+
+  const totalMinsAll = yearly.reduce((s, d) => s + d.mins, 0);
+  const totalTracksAll = yearly.reduce((s, d) => s + d.tracks, 0);
+  const avgRate = (totalTracksAll / totalMinsAll) * 1000; // avg distinct tracks per 1,000 min
+
+  const latest = yearly.find(d => d.year === highlightYear) ?? yearly[0];
+  const maxTracksYear = yearly.reduce((a, b) => (b.tracks > a.tracks ? b : a));
+  const mostReplayYear = yearly.reduce((a, b) => (b.tracksPer1k < a.tracksPer1k ? b : a));
+
+  const xMax = Math.max(...yearly.map(d => d.mins)) * 1.12;
+  const yMax = Math.max(...yearly.map(d => d.tracks)) * 1.15;
+  const diagEndX = Math.min(xMax, (yMax / avgRate) * 1000);
+  const diagLine = [
+    { x: 0, y: 0 },
+    { x: diagEndX, y: (diagEndX * avgRate) / 1000 }
+  ];
+
+  const chartW = Math.min(760, Math.max(280, width - 48));
+  const isNarrow = chartW < 500;
+
+  const chart = Plot.plot({
+    width: chartW,
+    height: isNarrow ? 280 : 310,
+    marginTop: 22,
+    marginRight: isNarrow ? 16 : 28,
+    marginBottom: 38,
+    marginLeft: isNarrow ? 42 : 48,
+    style: {
+      background: "transparent",
+      color: "var(--uw-muted)",
+      fontFamily: "inherit",
+      fontSize: "12px"
+    },
+    x: {
+      domain: [0, xMax],
+      label: "Minutes",
+      labelAnchor: "right",
+      labelOffset: 30,
+      tickFormat: d => d === 0 ? "" : `${Math.round(d / 1000)}k`,
+      tickSize: 0,
+      ticks: isNarrow ? 3 : 4,
+      line: false,
+      grid: false
+    },
+    y: {
+      domain: [0, yMax],
+      label: "Tracks",
+      labelAnchor: "top",
+      tickFormat: d => d === 0 ? "" : d.toLocaleString("en-US"),
+      tickSize: 0,
+      ticks: 4,
+      line: false,
+      grid: false
+    },
+    marks: [
+      // Subtle average discovery-rate diagonal
+      Plot.line(diagLine, {
+        x: "x",
+        y: "y",
+        stroke: "var(--uw-cutoff)",
+        strokeWidth: 1.25,
+        strokeDasharray: "3,5",
+        strokeOpacity: 0.75
+      }),
+      // Region annotations
+      Plot.text(
+        [
+          { x: xMax * 0.18, y: yMax * 0.90, text: "More discovery" },
+          { x: xMax * 0.84, y: yMax * 0.10, text: "More replay" }
+        ],
+        {
+          x: "x",
+          y: "y",
+          text: "text",
+          fill: "var(--uw-muted)",
+          fontSize: 11.5,
+          fontStyle: "italic"
+        }
+      ),
+      // Other years
+      Plot.dot(yearly.filter(d => d.year !== highlightYear), {
+        x: "mins",
+        y: "tracks",
+        r: isNarrow ? 6 : 5.5,
+        fill: "var(--uw-prev)",
+        stroke: "var(--uw-surface)",
+        strokeWidth: 1.5
+      }),
+      // Highlighted year
+      Plot.dot(yearly.filter(d => d.year === highlightYear), {
+        x: "mins",
+        y: "tracks",
+        r: isNarrow ? 8 : 7.5,
+        fill: "var(--uw-accent)",
+        stroke: "var(--uw-surface)",
+        strokeWidth: 2
+      }),
+      // Label only the highlighted year; other years reveal on hover
+      Plot.text(yearly.filter(d => d.year === highlightYear), {
+        x: "mins",
+        y: "tracks",
+        text: d => String(d.year),
+        dy: -14,
+        fill: "var(--bs-body-color, currentColor)",
+        fontWeight: "600",
+        fontSize: 12
+      }),
+      // Interactive tooltip
+      Plot.tip(
+        yearly,
+        Plot.pointer({
+          x: "mins",
+          y: "tracks",
+          fill: "var(--uw-tip-bg)",
+          stroke: "var(--uw-tip-border)",
+          title: d =>
+            `${d.year}\n${fmtInt(d.tracks)} tracks · ${fmtInt(d.mins)} min\n${d.tracksPer1k.toFixed(1)} tracks / 1k min · ${d.streamsPerTrack.toFixed(1)} streams / track`
+        })
+      )
+    ]
+  });
+
+  return html`
+    <div class="unwrapped-widget">
+      <div class="unwrapped-card">
+        <div class="unwrapped-kpi-block">
+          <div class="kpi-value-line">
+            <span class="unwrapped-kpi-primary">${fmtInt(latest.tracks)}</span>
+            <span class="unwrapped-kpi-unit">distinct tracks</span>
+            <span class="yoy-text"><strong>${latest.tracksPer1k.toFixed(1)}</strong> / 1k min</span>
+          </div>
+          <div class="unwrapped-kpi-sub">
+            <span>${fmtInt(latest.mins)} minutes · ${latest.streamsPerTrack.toFixed(1)} streams per track</span>
+          </div>
+        </div>
+
+        ${chart}
+
+        <div class="unwrapped-footer">
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--uw-accent);"></span>${highlightYear}</span>
+            <span class="legend-item"><span class="swatch-dot" style="background: var(--uw-prev);"></span>Other years</span>
+            <span class="legend-item"><span class="swatch" style="border-top: 1.5px dashed var(--uw-cutoff);"></span>${avgRate.toFixed(1)} / 1k min avg</span>
+          </div>
+          <div>Excludes partial 2016.</div>
         </div>
       </div>
     </div>
