@@ -458,13 +458,13 @@ html`<div class="year-pills">
           fontSize: isNarrow ? 11.5 : 13
         }),
         Plot.text([{ x: cutoffDate, text: "Nov 15" }], {
-          x: "x", y: 0, dx: isNarrow ? -4 : 0, dy: 22, text: "text",
-          fill: "currentColor", textAnchor: isNarrow ? "end" : "middle", fontWeight: "600",
+          x: "x", y: 0, dx: -4, dy: 22, text: "text",
+          fill: "currentColor", textAnchor: "end", fontWeight: "600",
           fontSize: isNarrow ? 11.5 : 13
         }),
         Plot.text([{ x: dec31, text: "Dec 31" }], {
-          x: "x", y: 0, dx: isNarrow ? 4 : 0, dy: 22, text: "text",
-          fill: "var(--uw-muted)", textAnchor: isNarrow ? "start" : "end", fontWeight: "400",
+          x: "x", y: 0, dx: 4, dy: 22, text: "text",
+          fill: "var(--uw-muted)", textAnchor: "start", fontWeight: "400",
           fontSize: isNarrow ? 11.5 : 13
         }),
         Plot.tip(
@@ -653,13 +653,13 @@ html`<div class="year-pills">
         fontSize: isNarrow ? 11.5 : 13
       }),
       Plot.text([{ x: cutoffDate, text: "Nov 15" }], {
-        x: "x", y: 0, dx: isNarrow ? -4 : 0, dy: 22, text: "text",
-        fill: "currentColor", textAnchor: isNarrow ? "end" : "middle", fontWeight: "600",
+        x: "x", y: 0, dx: -4, dy: 22, text: "text",
+        fill: "currentColor", textAnchor: "end", fontWeight: "600",
         fontSize: isNarrow ? 11.5 : 13
       }),
       Plot.text([{ x: dec31, text: "Dec 31" }], {
-        x: "x", y: 0, dx: isNarrow ? 4 : 0, dy: 22, text: "text",
-        fill: "var(--uw-muted)", textAnchor: isNarrow ? "start" : "end", fontWeight: "400",
+        x: "x", y: 0, dx: 4, dy: 22, text: "text",
+        fill: "var(--uw-muted)", textAnchor: "start", fontWeight: "400",
         fontSize: isNarrow ? 11.5 : 13
       }),
       Plot.tip(
