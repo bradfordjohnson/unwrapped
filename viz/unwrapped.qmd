@@ -344,7 +344,6 @@ html`<div class="year-pills">
 {
   const isAll = focusYear === "All";
   const latestYear = years[0];
-  const highlightYear = years.includes(calYear) && calYear !== 2016 ? calYear : latestYear;
   const earliestYear = years[years.length - 1];
 
   if (isAll) {
@@ -946,8 +945,6 @@ html`<div class="year-pills">
   const avgRate = (totalTracksAll / totalMinsAll) * 1000; // avg distinct tracks per 1,000 min
 
   const latest = yearly.find(d => d.year === highlightYear) ?? yearly[0];
-  const maxTracksYear = yearly.reduce((a, b) => (b.tracks > a.tracks ? b : a));
-  const mostReplayYear = yearly.reduce((a, b) => (b.tracksPer1k < a.tracksPer1k ? b : a));
 
   const xMax = Math.max(...yearly.map(d => d.mins)) * 1.12;
   const yMax = Math.max(...yearly.map(d => d.tracks)) * 1.15;
