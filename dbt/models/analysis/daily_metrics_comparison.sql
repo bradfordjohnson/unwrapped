@@ -1,6 +1,6 @@
 WITH StreamsLocal AS (
     SELECT
-        CAST((ts AT TIME ZONE 'UTC') AT TIME ZONE 'America/New_York' AS DATE) AS stream_date,
+        CAST(ts AT TIME ZONE 'America/New_York' AS DATE) AS stream_date,
         ms_played,
         spotify_track_uri
     FROM {{ ref('int_streams') }}
@@ -129,4 +129,4 @@ LEFT JOIN DailyCumulative AS prev_month
     ON CAST(curr.date_day - INTERVAL 1 MONTH AS DATE) = prev_month.date_day
 LEFT JOIN DailyCumulative AS prev_year
     ON CAST(curr.date_day - INTERVAL 1 YEAR AS DATE) = prev_year.date_day
-ORDER BY curr.date_day
+ORDER BY curr.date_day DESC

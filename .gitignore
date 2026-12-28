@@ -20,6 +20,14 @@ dbt/models/analysis/songs_check.sql
 data/raw/*
 !data/raw/.gitkeep
 
+# Quarto
+.quarto/
+_site/
+_freeze/
+*_files/
+*_cache/
+*.html
+
 # other
 spotify-metrics.md
 ideas.md

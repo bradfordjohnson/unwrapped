@@ -1,7 +1,7 @@
 WITH DateBounds AS (
     SELECT
-        MIN(CAST((ts AT TIME ZONE 'UTC') AT TIME ZONE 'America/New_York' AS DATE)) AS min_date,
-        MAX(CAST((ts AT TIME ZONE 'UTC') AT TIME ZONE 'America/New_York' AS DATE)) AS max_date
+        MIN(CAST(ts AT TIME ZONE 'America/New_York' AS DATE)) AS min_date,
+        MAX(CAST(ts AT TIME ZONE 'America/New_York' AS DATE)) AS max_date
     FROM {{ ref('int_streams') }}
 ),
 
