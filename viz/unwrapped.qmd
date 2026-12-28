@@ -1,6 +1,6 @@
 ---
 title: Unwrapped
-description: Ten years of personal Spotify streaming history, modeled in DuckDB and dbt.
+description: Rebuilding and extending Spotify Wrapped from 10 years of streaming history in DuckDB and dbt.
 execute:
   echo: false
 ---
