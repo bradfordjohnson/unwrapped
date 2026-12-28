@@ -315,7 +315,7 @@ calYear = activeCalYear
 
 Spotify Wrapped cuts off in mid-November. This project rebuilds it from raw telemetry and tracks what happens through December. Source code on <a href="https://github.com/bradfordjohnson/unwrapped" target="_blank" rel="noopener" data-ui-section="unwrapped_intro" data-element-type="external_link" data-element-text="GitHub Repository">GitHub</a>.
 
-## Cumulative Listening
+## Beyond the Cutoff
 
 How each year paces through the Nov 15 cutoff and into December.
 
