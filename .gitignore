@@ -13,8 +13,6 @@ __pycache__/
 *.duckdb.wal
 *.user.yml
 salt.csv
-dbt/models/analysis/songs.sql
-dbt/models/analysis/songs_check.sql
 
 # data
 data/raw/*
